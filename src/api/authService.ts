@@ -20,14 +20,21 @@ export class AuthService {
   private static db: Client | null = null;
 
   /**
-   * Helper method to turn a plain password into a secure hashed string using SHA-256 algorithm and a salt string.
-   * This ensures we never compare passwords as plain text for maximum security.
+   * Generates a cryptographically suitable random salt for password hashing.
+   */
+  public static generateSalt(): string {
+    return CryptoJS.lib.WordArray.random(16).toString();
+  }
+
+  /**
+   * Helper method to turn a plain password into a secure hashed string using SHA-256 algorithm and a unique salt.
+   * This ensures we never compare passwords as plain text and that identical passwords produce different hashes.
    *
    * @param password - Plain text password typed by the user
-   * @param salt - Extra secret text added to make the password hash unique and secure
+   * @param salt - Unique salt for this user (generated at account creation)
    * @returns A long scramble string representing the hashed password
    */
-  public static hashPassword(password: string, salt: string = 'UNILAG_STAY_SECRET_SALT'): string {
+  public static hashPassword(password: string, salt: string): string {
     return CryptoJS.SHA256(password + salt).toString();
   }
 
@@ -56,7 +63,7 @@ export class AuthService {
 
     // Execute SQL table creation scripts in a batch operation
     await client.batch([
-      // Main users table storing basic account information such as name, role, email, and password hash
+      // Main users table storing basic account information such as name, role, email, and password hash + unique salt
       `CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         matric_or_staff_no TEXT UNIQUE NOT NULL,
@@ -66,6 +73,7 @@ export class AuthService {
         role TEXT CHECK(role IN ('STUDENT', 'PORTER', 'WARDEN', 'MAINTENANCE', 'ADMIN')) NOT NULL,
         gender TEXT CHECK(gender IN ('MALE', 'FEMALE')) NOT NULL,
         password_hash TEXT NOT NULL,
+        password_salt TEXT NOT NULL,
         profile_photo_url TEXT,
         is_active INTEGER DEFAULT 1,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -84,6 +92,13 @@ export class AuthService {
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       );`
     ], 'write');
+
+    // Best-effort migration for existing tables that may lack the salt column (SQLite)
+    try {
+      await client.execute({ sql: `ALTER TABLE users ADD COLUMN password_salt TEXT`, args: [] });
+    } catch {
+      // Column already exists — ignore
+    }
   }
 
   /**
@@ -91,7 +106,7 @@ export class AuthService {
    *
    * Step 1: Validate input formatting (matriculation/staff ID and password minimum length).
    * Step 2: Search database for matching active user record.
-   * Step 3: Hash typed password and compare against stored password hash in database.
+   * Step 3: Hash typed password with the stored unique salt and compare against stored password hash.
    * Step 4: If user is a student, fetch additional details like course level, fees payment, and clearance status.
    * Step 5: Return fully constructed session object containing user details and access token.
    *
@@ -117,7 +132,7 @@ export class AuthService {
 
     // Query database for an active user matching this matriculation or staff number
     const userResult = await client.execute({
-      sql: `SELECT id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, profile_photo_url, is_active, created_at
+      sql: `SELECT id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, profile_photo_url, is_active, created_at
             FROM users WHERE matric_or_staff_no = ? AND is_active = 1`,
       args: [cleanId]
     });
@@ -129,8 +144,9 @@ export class AuthService {
 
     const row = userResult.rows[0];
 
-    // Compute password hash for provided password and compare with stored hash from database
-    const expectedHash = AuthService.hashPassword(params.password);
+    // Compute password hash for provided password using the stored unique salt and compare
+    const storedSalt = String(row.password_salt || '');
+    const expectedHash = AuthService.hashPassword(params.password, storedSalt);
     const storedHash = String(row.password_hash);
 
     if (expectedHash !== storedHash) {
