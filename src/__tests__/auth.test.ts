@@ -4,7 +4,10 @@ import { useAuthStore } from '../store/useAuthStore';
 
 describe('[AUTH-01 to AUTH-05] Authentication & Turso DB Integration Tests', () => {
   const testPassword = 'password123';
-  const hashedPassword = AuthService.hashPassword(testPassword);
+  const salt1 = AuthService.generateSalt();
+  const salt2 = AuthService.generateSalt();
+  const hashedPassword1 = AuthService.hashPassword(testPassword, salt1);
+  const hashedPassword2 = AuthService.hashPassword(testPassword, salt2);
 
   beforeAll(async () => {
     // Initialize Turso/SQLite database schema and seed test user
@@ -15,11 +18,11 @@ describe('[AUTH-01 to AUTH-05] Authentication & Turso DB Integration Tests', () 
     await client.execute({ sql: `DELETE FROM student_profiles WHERE user_id IN (SELECT id FROM users WHERE matric_or_staff_no IN ('190407088', '190407099'))`, args: [] });
     await client.execute({ sql: `DELETE FROM users WHERE matric_or_staff_no IN ('190407088', '190407099')`, args: [] });
 
-    // Seed test active student with password_hash column
+    // Seed test active student with password_hash + unique salt
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: ['usr_190407088', '190407088', 'Olaoluwa Adebayo', '190407088@live.unilag.edu.ng', '+2348123456789', 'STUDENT', 'MALE', hashedPassword, 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: ['usr_190407088', '190407088', 'Olaoluwa Adebayo', '190407088@live.unilag.edu.ng', '+2348123456789', 'STUDENT', 'MALE', hashedPassword1, salt1, 1]
     });
 
     await client.execute({
@@ -30,9 +33,9 @@ describe('[AUTH-01 to AUTH-05] Authentication & Turso DB Integration Tests', () 
 
     // Seed test inactive student for session deactivation testing
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: ['usr_190407099', '190407099', 'Inactive Student', '190407099@live.unilag.edu.ng', '+2348123456780', 'STUDENT', 'FEMALE', hashedPassword, 0]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: ['usr_190407099', '190407099', 'Inactive Student', '190407099@live.unilag.edu.ng', '+2348123456780', 'STUDENT', 'FEMALE', hashedPassword2, salt2, 0]
     });
   });
 
