@@ -19,17 +19,17 @@ describe('[BALLOTING-02 / UAT-0004] Bedspace Atomic Lock Integration Tests', () 
     await client.execute({ sql: `DELETE FROM rooms WHERE id = ? OR hostel_id = ?`, args: [roomId, hostelId] });
     await client.execute({ sql: `DELETE FROM hostels WHERE id = ?`, args: [hostelId] });
 
-    // 1. Seed Students
+    // 1. Seed Students (include password_salt to satisfy schema)
     await client.execute({
-      sql: `INSERT OR REPLACE INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [studentUser1, '190407090', 'Olaoluwa Student', 'olaoluwa90@live.unilag.edu.ng', '+2348100000001', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT OR REPLACE INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [studentUser1, '190407090', 'Olaoluwa Student', 'olaoluwa90@live.unilag.edu.ng', '+2348100000001', 'STUDENT', 'MALE', 'hash', 'test_salt_1', 1]
     });
 
     await client.execute({
-      sql: `INSERT OR REPLACE INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [studentUser2, '200102032', 'Segun Student', 'segun32@live.unilag.edu.ng', '+2348100000002', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT OR REPLACE INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [studentUser2, '200102032', 'Segun Student', 'segun32@live.unilag.edu.ng', '+2348100000002', 'STUDENT', 'MALE', 'hash', 'test_salt_2', 1]
     });
 
     // 2. Seed Hostel & Room & Bedspaces
