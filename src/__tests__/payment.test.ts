@@ -29,9 +29,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
 
     // Seed test student
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [testUserId, '990407089', 'Kelechi Okafor', 'kelechi@live.unilag.edu.ng', '+2348099999999', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [testUserId, '990407089', 'Kelechi Okafor', 'kelechi@live.unilag.edu.ng', '+2348099999999', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
     });
 
     await client.execute({
@@ -149,9 +149,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
     await client.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [expiredUserId] });
 
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [expiredUserId, '200000001', 'Expired User', 'exp@live.unilag.edu.ng', '+2348000000000', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [expiredUserId, '200000001', 'Expired User', 'exp@live.unilag.edu.ng', '+2348000000000', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
     });
 
     const pastDateStr = new Date(Date.now() - 3600 * 1000).toISOString(); // 1 hour ago
@@ -183,9 +183,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
     await client.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [cancelUserId] });
 
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [cancelUserId, '990407099', 'Cancel Test Student', 'cancel@live.unilag.edu.ng', '+2348011111111', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [cancelUserId, '990407099', 'Cancel Test Student', 'cancel@live.unilag.edu.ng', '+2348011111111', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
     });
 
     await client.execute({
@@ -265,9 +265,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
       await client.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [rrrUserId] });
 
       await client.execute({
-        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [rrrUserId, '990407117', 'RRR Test Student', 'rrr17@live.unilag.edu.ng', '+2348022222222', 'STUDENT', 'MALE', 'hash', 1]
+        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [rrrUserId, '990407117', 'RRR Test Student', 'rrr17@live.unilag.edu.ng', '+2348022222222', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
       });
 
       await client.execute({
@@ -349,9 +349,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
       await client.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [retryUserId] });
 
       await client.execute({
-        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [retryUserId, '990407019', 'Retry Test Student', 'retry19@live.unilag.edu.ng', '+2348033333333', 'STUDENT', 'MALE', 'hash', 1]
+        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [retryUserId, '990407019', 'Retry Test Student', 'retry19@live.unilag.edu.ng', '+2348033333333', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
       });
 
       await client.execute({
@@ -434,9 +434,9 @@ describe('[PAYMENT-01 / UAT-0016] 72-Hour Payment Hold & Remita Gateway Integrat
       await client.execute({ sql: 'DELETE FROM users WHERE id = ?', args: [chUserId] });
 
       await client.execute({
-        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [chUserId, '990407020', 'Channel Test Student', 'channel20@live.unilag.edu.ng', '+2348044444444', 'STUDENT', 'MALE', 'hash', 1]
+        sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [chUserId, '990407020', 'Channel Test Student', 'channel20@live.unilag.edu.ng', '+2348044444444', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
       });
 
       await client.execute({

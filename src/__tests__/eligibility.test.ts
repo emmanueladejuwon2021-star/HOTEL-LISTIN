@@ -26,9 +26,9 @@ describe('[ELIGIBILITY-01 to ELIGIBILITY-05] Student Eligibility & Fee Sync Inte
 
     // 1. Seed Eligible Student Record (Fees Paid = 1, Disciplinary Status = CLEARED, Course Registered = 1, Medical Status = CLEARED)
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [testUserId, '190407089', 'Chinedu Okonkwo', 'chinedu@live.unilag.edu.ng', '+2348011111111', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [testUserId, '190407089', 'Chinedu Okonkwo', 'chinedu@live.unilag.edu.ng', '+2348011111111', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
     });
 
     await client.execute({
@@ -39,9 +39,9 @@ describe('[ELIGIBILITY-01 to ELIGIBILITY-05] Student Eligibility & Fee Sync Inte
 
     // 2. Seed Unpaid Fee Student Record (Fees Paid = 0)
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [unpaidUserId, '200102031', 'Amina Bello', 'amina@live.unilag.edu.ng', '+2348022222222', 'STUDENT', 'FEMALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [unpaidUserId, '200102031', 'Amina Bello', 'amina@live.unilag.edu.ng', '+2348022222222', 'STUDENT', 'FEMALE', 'hash', 'test_salt', 1]
     });
 
     await client.execute({
@@ -52,9 +52,9 @@ describe('[ELIGIBILITY-01 to ELIGIBILITY-05] Student Eligibility & Fee Sync Inte
 
     // 3. Seed Disciplinary Suspended Student Record
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [flaggedUserId, '200405061', 'Tunde Williams', 'tunde@live.unilag.edu.ng', '+2348033333333', 'STUDENT', 'MALE', 'hash', 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [flaggedUserId, '200405061', 'Tunde Williams', 'tunde@live.unilag.edu.ng', '+2348033333333', 'STUDENT', 'MALE', 'hash', 'test_salt', 1]
     });
 
     await client.execute({

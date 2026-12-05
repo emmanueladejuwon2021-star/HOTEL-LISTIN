@@ -19,7 +19,7 @@ import { useGatePassStore } from '../store/useGatePassStore';
 describe('Dynamic QR Code Gate Pass Generation (Issue #33 & #34 / GATEPASS-03 & GATEPASS-04 / UAT-0033 & UAT-0034)', () => {
   const testStudentId = 'usr_gatepass_test_34';
   const testMatricNo = '200407034';
-  const hashedPassword = AuthService.hashPassword('password123');
+  const hashedPassword = AuthService.hashPassword('password123', 'test_salt');
 
   beforeAll(async () => {
     // Initialize Turso database schemas
@@ -34,9 +34,9 @@ describe('Dynamic QR Code Gate Pass Generation (Issue #33 & #34 / GATEPASS-03 & 
 
     // Seed test student user
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [testStudentId, testMatricNo, 'Test GatePass Student 34', 'gatepass34@unilag.edu.ng', '08012345678', 'STUDENT', 'MALE', hashedPassword, 1]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [testStudentId, testMatricNo, 'Test GatePass Student 34', 'gatepass34@unilag.edu.ng', '08012345678', 'STUDENT', 'MALE', hashedPassword, 'test_salt', 1]
     });
 
     await client.execute({
@@ -120,8 +120,8 @@ describe('GatePassService - Dynamic QR Gate Pass & Gatekeeper Engine [GATEPASS-0
 
     // 1. Seed Active Resident Student
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Resident Test Student', ?, 'hash', '08012345678', 'STUDENT', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Resident Test Student', ?, 'hash', 'test_salt', '08012345678', 'STUDENT', 'MALE', 1)`,
       args: [residentStudentId, `MAT_RES_${Date.now()}`, `res_${Date.now()}@unilag.edu.ng`]
     });
 
@@ -133,8 +133,8 @@ describe('GatePassService - Dynamic QR Gate Pass & Gatekeeper Engine [GATEPASS-0
 
     // 2. Seed Non-Resident Student (Fees unpaid, pending check-in)
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Non-Resident Student', ?, 'hash', '08022223333', 'STUDENT', 'FEMALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Non-Resident Student', ?, 'hash', 'test_salt', '08022223333', 'STUDENT', 'FEMALE', 1)`,
       args: [nonResidentStudentId, `MAT_NON_${Date.now()}`, `non_${Date.now()}@unilag.edu.ng`]
     });
 
@@ -146,8 +146,8 @@ describe('GatePassService - Dynamic QR Gate Pass & Gatekeeper Engine [GATEPASS-0
 
     // 3. Seed Suspended Student
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Suspended Student', ?, 'hash', '08033334444', 'STUDENT', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Suspended Student', ?, 'hash', 'test_salt', '08033334444', 'STUDENT', 'MALE', 1)`,
       args: [suspendedStudentId, `MAT_SUSP_${Date.now()}`, `susp_${Date.now()}@unilag.edu.ng`]
     });
 
@@ -165,8 +165,8 @@ describe('GatePassService - Dynamic QR Gate Pass & Gatekeeper Engine [GATEPASS-0
 
     // 4. Seed Gatekeeper Porter
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Gate Porter Officer', ?, 'hash', '08055556666', 'PORTER', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Gate Porter Officer', ?, 'hash', 'test_salt', '08055556666', 'PORTER', 'MALE', 1)`,
       args: [porterId, `STF_POR_${Date.now()}`, `por_${Date.now()}@unilag.edu.ng`]
     });
   });

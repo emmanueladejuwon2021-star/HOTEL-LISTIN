@@ -22,7 +22,7 @@ describe('Porter Gate Scanner & Verification Engine [GATEPASS-05, SCANNER-01 - S
   const studentMatric = `200407${Math.floor(100 + Math.random() * 900)}`;
   const suspendedStudentId = `usr_scanner_susp_${Date.now()}`;
   const porterId = `usr_scanner_porter_${Date.now()}`;
-  const hashedPassword = AuthService.hashPassword('password123');
+  const hashedPassword = AuthService.hashPassword('password123', 'test_salt');
 
   beforeAll(async () => {
     await GatePassService.initializeSchema();
@@ -31,9 +31,9 @@ describe('Porter Gate Scanner & Verification Engine [GATEPASS-05, SCANNER-01 - S
     // 1. Clean up & Seed Student User
     await client.execute({ sql: `DELETE FROM users WHERE id = ?`, args: [studentId] });
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, 'Scanner Test Student', ?, '08011223344', 'STUDENT', 'FEMALE', ?, 1)`,
-      args: [studentId, studentMatric, `student_${Date.now()}@unilag.edu.ng`, hashedPassword]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, 'Scanner Test Student', ?, '08011223344', 'STUDENT', 'FEMALE', ?, 'test_salt', 1)`,
+      args: [studentId, studentMatric, `student_${Date.now()}@unilag.edu.ng`, hashedPassword, 'test_salt']
     });
 
     await client.execute({
@@ -44,9 +44,9 @@ describe('Porter Gate Scanner & Verification Engine [GATEPASS-05, SCANNER-01 - S
 
     // Seed suspended student for disciplinary flag testing ([SCANNER-04])
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, 'Disciplinary Test Student', ?, '08022334455', 'STUDENT', 'MALE', ?, 1)`,
-      args: [suspendedStudentId, `MAT_SUSP_${Date.now()}`, `susp_${Date.now()}@unilag.edu.ng`, hashedPassword]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, 'Disciplinary Test Student', ?, '08022334455', 'STUDENT', 'MALE', ?, 'test_salt', 1)`,
+      args: [suspendedStudentId, `MAT_SUSP_${Date.now()}`, `susp_${Date.now()}@unilag.edu.ng`, hashedPassword, 'test_salt']
     });
 
     await client.execute({
@@ -63,9 +63,9 @@ describe('Porter Gate Scanner & Verification Engine [GATEPASS-05, SCANNER-01 - S
 
     // 2. Seed Porter User
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, 'Officer Jaja Gate', ?, '08099887766', 'PORTER', 'MALE', ?, 1)`,
-      args: [porterId, `STF_POR_${Date.now()}`, `porter_${Date.now()}@unilag.edu.ng`, hashedPassword]
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, 'Officer Jaja Gate', ?, '08099887766', 'PORTER', 'MALE', ?, 'test_salt', 1)`,
+      args: [porterId, `STF_POR_${Date.now()}`, `porter_${Date.now()}@unilag.edu.ng`, hashedPassword, 'test_salt']
     });
   });
 

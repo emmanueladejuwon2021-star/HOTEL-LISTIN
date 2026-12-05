@@ -25,8 +25,8 @@ describe('Offline Operations & Network Recovery [OFFLINE-01, OFFLINE-02, OFFLINE
 
     // Clean up & Seed test student
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, is_active)
-            VALUES (?, ?, 'Offline Test Student', ?, '08011112222', 'STUDENT', 'MALE', 'hash', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, phone_number, role, gender, password_hash, password_salt, is_active)
+            VALUES (?, ?, 'Offline Test Student', ?, '08011112222', 'STUDENT', 'MALE', 'hash', 'test_salt', 1)`,
       args: [studentId, `MAT_OFF_${Date.now()}`, `offline_${Date.now()}@unilag.edu.ng`]
     });
 

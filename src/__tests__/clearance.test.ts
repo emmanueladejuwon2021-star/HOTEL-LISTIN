@@ -20,8 +20,8 @@ describe('ClearanceService - Digital Document Screening & Clearance [CLEARANCE-0
 
     // Register a test student user and profile in database
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Test Clearance Student', ?, 'hashed_pass_123', '08012345678', 'STUDENT', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Test Clearance Student', ?, 'hashed_pass_123', 'test_salt', '08012345678', 'STUDENT', 'MALE', 1)`,
       args: [testStudentId, `MAT_${Date.now()}`, `clearance_${Date.now()}@unilag.edu.ng`]
     });
 

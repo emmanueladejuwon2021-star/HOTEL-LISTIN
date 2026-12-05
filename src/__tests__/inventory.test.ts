@@ -21,8 +21,8 @@ describe('InventoryService - Room Check-In Audit & Property Inspection [INVENTOR
 
     // Register test student and porter in database
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Inventory Test Student', ?, 'hashed_pass_123', '08011112222', 'STUDENT', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Inventory Test Student', ?, 'hashed_pass_123', 'test_salt', '08011112222', 'STUDENT', 'MALE', 1)`,
       args: [testStudentId, `MAT_INV_${Date.now()}`, `inv_student_${Date.now()}@unilag.edu.ng`]
     });
 
@@ -33,8 +33,8 @@ describe('InventoryService - Room Check-In Audit & Property Inspection [INVENTOR
     });
 
     await client.execute({
-      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, phone_number, role, gender, is_active)
-            VALUES (?, ?, 'Inventory Test Porter', ?, 'hashed_pass_123', '08033334444', 'PORTER', 'MALE', 1)`,
+      sql: `INSERT INTO users (id, matric_or_staff_no, full_name, email, password_hash, password_salt, phone_number, role, gender, is_active)
+            VALUES (?, ?, 'Inventory Test Porter', ?, 'hashed_pass_123', 'test_salt', '08033334444', 'PORTER', 'MALE', 1)`,
       args: [testPorterId, `STF_INV_${Date.now()}`, `inv_porter_${Date.now()}@unilag.edu.ng`]
     });
   });
