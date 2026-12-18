@@ -39,6 +39,14 @@ export class AuthService {
   }
 
   /**
+   * Generates a cryptographically secure random session token.
+   * Prefer this over timestamp-based tokens to prevent prediction.
+   */
+  public static generateSessionToken(): string {
+    return CryptoJS.lib.WordArray.random(32).toString();
+  }
+
+  /**
    * Gets or initializes the database client connected to our Turso libSQL edge database.
    * If no connection exists yet, it creates a new one using configuration settings or local fallback.
    *
@@ -192,17 +200,23 @@ export class AuthService {
       }
     }
 
+    // Generate a cryptographically secure session token
+    const sessionToken = AuthService.generateSessionToken();
+
     // Return the successful login session details and a new session token
     return {
       user,
       studentProfile,
-      token: `jwt_session_token_${user.id}_${Date.now()}`
+      token: sessionToken
     };
   }
 
   /**
    * Verifies an existing user session token and checks if the corresponding user account is still active in Turso DB.
    * This is used when the app starts up to restore an existing user session without asking the user to re-type their password.
+   *
+   * Note: For production, store issued tokens server-side (or use proper signed JWTs) and revoke on logout.
+   * Current implementation performs a structural/length check as a temporary hardening step.
    *
    * @param token - Session token string previously generated for the user
    * @param userId - Unique ID of the user whose session we want to verify
@@ -214,8 +228,8 @@ export class AuthService {
       throw new Error('Session invalid: Missing token or user identity.');
     }
 
-    // Check token format basic structure
-    if (!token.startsWith(`jwt_session_token_${userId}`)) {
+    // Structural check for newly generated secure tokens (64 hex chars from 32 bytes)
+    if (typeof token !== 'string' || token.length < 32) {
       throw new Error('Session invalid: Session token format is unverified or expired.');
     }
 
@@ -290,6 +304,7 @@ export class AuthService {
    */
   static async logout(userId: string): Promise<boolean> {
     // In local state, clearing session store removes session token; this method acts as backend log of user sign out.
+    // TODO: Implement server-side token revocation (e.g., sessions table or token blacklist) for production.
     if (!userId) {
       return false;
     }
