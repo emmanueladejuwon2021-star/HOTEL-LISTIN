@@ -112,7 +112,7 @@ export class ReservationService {
     await ReservationService.initializeSchema();
     const client = AuthService.getDbClient();
 
-    // Check if student already has an active lock or confirmed bedspace
+    // Check if student already has an active lock or confirmed bedspace (outside tx for early exit)
     const existingRes = await client.execute({
       sql: `SELECT id, bed_label, status FROM bedspaces WHERE allocated_to_user_id = ? AND status IN ('LOCKED_HOLD', 'CONFIRMED')`,
       args: [userId]
@@ -122,32 +122,14 @@ export class ReservationService {
       throw new Error('You already have an active bedspace hold or confirmed accommodation.');
     }
 
-    // Fetch target bedspace & room information
-    const targetRes = await client.execute({
-      sql: `SELECT b.id, b.room_id, b.bed_label, b.status, r.room_number, r.hostel_id, h.name as hostel_name
-            FROM bedspaces b
-            JOIN rooms r ON b.room_id = r.id
-            JOIN hostels h ON r.hostel_id = h.id
-            WHERE b.id = ?`,
-      args: [bedspaceId]
-    });
-
-    if (targetRes.rows.length === 0) {
-      throw new Error('Selected bedspace was not found.');
-    }
-
-    const bRow = targetRes.rows[0];
-    if (String(bRow.status) !== 'AVAILABLE') {
-      throw new Error('Bedspace already locked by another student. Please select an available bed.');
-    }
-
     const paymentId = `pay_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const txRef = `UNILAG_REMITA_${Date.now()}`;
     const holdExpiresAt = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
 
-    // Execute atomic batch transaction
-    await client.batch([
-      {
+    const tx = await client.transaction('write');
+    try {
+      // Atomic conditional lock: only succeeds if still AVAILABLE
+      const updateRes = await tx.execute({
         sql: `UPDATE bedspaces
               SET status = 'LOCKED_HOLD',
                   allocated_to_user_id = ?,
@@ -155,28 +137,59 @@ export class ReservationService {
                   updated_at = CURRENT_TIMESTAMP
               WHERE id = ? AND status = 'AVAILABLE'`,
         args: [userId, holdExpiresAt, bedspaceId]
-      },
-      {
+      });
+
+      if (updateRes.rowsAffected === 0) {
+        await tx.rollback();
+        throw new Error('Bedspace already locked by another student or no longer available. Please select another.');
+      }
+
+      // Fetch details only after successful lock
+      const detailsRes = await tx.execute({
+        sql: `SELECT b.bed_label, r.room_number, h.name as hostel_name, r.hostel_id
+              FROM bedspaces b
+              JOIN rooms r ON b.room_id = r.id
+              JOIN hostels h ON r.hostel_id = h.id
+              WHERE b.id = ?`,
+        args: [bedspaceId]
+      });
+
+      if (detailsRes.rows.length === 0) {
+        await tx.rollback();
+        throw new Error('Bedspace details not found after lock.');
+      }
+
+      const bRow = detailsRes.rows[0];
+
+      // Insert pending payment record
+      await tx.execute({
         sql: `INSERT INTO payments (id, user_id, bedspace_id, transaction_reference, amount, payment_type, payment_status)
-              VALUES (?, ?, ?, ?, ?, 'HOSTEL_FEE', ?)`,
-        args: [paymentId, userId, bedspaceId, txRef, 25000.00, 'PENDING']
-      },
-      {
+              VALUES (?, ?, ?, ?, ?, 'HOSTEL_FEE', 'PENDING')`,
+        args: [paymentId, userId, bedspaceId, txRef, 25000.00]
+      });
+
+      // Decrement available count
+      await tx.execute({
         sql: `UPDATE hostels SET available_bedspaces = available_bedspaces - 1 WHERE id = ?`,
         args: [String(bRow.hostel_id)]
-      }
-    ], 'write');
+      });
 
-    return {
-      success: true,
-      paymentId,
-      bedspaceId,
-      bedLabel: String(bRow.bed_label),
-      roomNumber: String(bRow.room_number),
-      hostelName: String(bRow.hostel_name),
-      amount: 25000.00,
-      holdExpiresAt,
-      message: 'Bedspace locked successfully! Hold valid for 72 Hours.'
-    };
+      await tx.commit();
+
+      return {
+        success: true,
+        paymentId,
+        bedspaceId,
+        bedLabel: String(bRow.bed_label),
+        roomNumber: String(bRow.room_number),
+        hostelName: String(bRow.hostel_name),
+        amount: 25000.00,
+        holdExpiresAt,
+        message: 'Bedspace locked successfully! Hold valid for 72 Hours.'
+      };
+    } catch (err) {
+      try { await tx.rollback(); } catch (_) {}
+      throw err;
+    }
   }
 }
