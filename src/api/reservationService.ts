@@ -3,9 +3,6 @@ import { AuthService } from './authService';
 import { Bedspace, RoomDetails, LockBedspaceResult } from '../types/reservation';
 
 export class ReservationService {
-  /**
-   * Initializes reservation and payment tables in Turso DB if not present.
-   */
   public static async initializeSchema(): Promise<void> {
     await AuthService.initializeSchema();
     const client = AuthService.getDbClient();
@@ -56,9 +53,6 @@ export class ReservationService {
     ], 'write');
   }
 
-  /**
-   * Queries room details and associated bedspaces for a specific room.
-   */
   public static async getRoomDetails(roomId: string): Promise<RoomDetails | null> {
     await ReservationService.initializeSchema();
     const client = AuthService.getDbClient();
@@ -104,23 +98,9 @@ export class ReservationService {
     };
   }
 
-  /**
-   * Executes atomic bedspace reservation algorithm (PRD 5.2).
-   * Strictly prevents double-allocation and locks bedspace for 72 hours.
-   */
   public static async lockBedspaceAtomically(userId: string, bedspaceId: string): Promise<LockBedspaceResult> {
     await ReservationService.initializeSchema();
     const client = AuthService.getDbClient();
-
-    // Check if student already has an active lock or confirmed bedspace (outside tx for early exit)
-    const existingRes = await client.execute({
-      sql: `SELECT id, bed_label, status FROM bedspaces WHERE allocated_to_user_id = ? AND status IN ('LOCKED_HOLD', 'CONFIRMED')`,
-      args: [userId]
-    });
-
-    if (existingRes.rows.length > 0) {
-      throw new Error('You already have an active bedspace hold or confirmed accommodation.');
-    }
 
     const paymentId = `pay_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
     const txRef = `UNILAG_REMITA_${Date.now()}`;
@@ -128,7 +108,16 @@ export class ReservationService {
 
     const tx = await client.transaction('write');
     try {
-      // Atomic conditional lock: only succeeds if still AVAILABLE
+      const existingRes = await tx.execute({
+        sql: `SELECT id FROM bedspaces WHERE allocated_to_user_id = ? AND status IN ('LOCKED_HOLD', 'CONFIRMED') LIMIT 1`,
+        args: [userId]
+      });
+
+      if (existingRes.rows.length > 0) {
+        await tx.rollback();
+        throw new Error('You already have an active bedspace hold or confirmed accommodation.');
+      }
+
       const updateRes = await tx.execute({
         sql: `UPDATE bedspaces
               SET status = 'LOCKED_HOLD',
@@ -144,9 +133,8 @@ export class ReservationService {
         throw new Error('Bedspace already locked by another student or no longer available. Please select another.');
       }
 
-      // Fetch details only after successful lock
       const detailsRes = await tx.execute({
-        sql: `SELECT b.bed_label, r.room_number, h.name as hostel_name, r.hostel_id
+        sql: `SELECT b.bed_label, r.room_number, r.id as room_id, h.name as hostel_name, r.hostel_id
               FROM bedspaces b
               JOIN rooms r ON b.room_id = r.id
               JOIN hostels h ON r.hostel_id = h.id
@@ -160,18 +148,23 @@ export class ReservationService {
       }
 
       const bRow = detailsRes.rows[0];
+      const roomId = String(bRow.room_id);
+      const hostelId = String(bRow.hostel_id);
 
-      // Insert pending payment record
       await tx.execute({
         sql: `INSERT INTO payments (id, user_id, bedspace_id, transaction_reference, amount, payment_type, payment_status)
               VALUES (?, ?, ?, ?, ?, 'HOSTEL_FEE', 'PENDING')`,
         args: [paymentId, userId, bedspaceId, txRef, 25000.00]
       });
 
-      // Decrement available count
       await tx.execute({
         sql: `UPDATE hostels SET available_bedspaces = available_bedspaces - 1 WHERE id = ?`,
-        args: [String(bRow.hostel_id)]
+        args: [hostelId]
+      });
+
+      await tx.execute({
+        sql: `UPDATE rooms SET occupied_beds = occupied_beds + 1 WHERE id = ?`,
+        args: [roomId]
       });
 
       await tx.commit();
